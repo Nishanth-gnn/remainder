@@ -1,0 +1,34 @@
+name: 24-7 Cloud Reminder Worker
+on:
+  schedule:
+    - cron: '*/5 * * * *'  # This tells GitHub: "Run every 5 minutes"
+  workflow_dispatch:      # This adds a button so you can run it manually to test
+
+jobs:
+  run-reminder-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: pip install requests pytz
+
+      - name: Run Worker
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python worker.py
+
+      - name: Sync Status Back to Repo
+        run: |
+          git config --local user.email "bot@github.com"
+          git config --local user.name "Cloud-Reminder-Bot"
+          git add calendar_db.json
+          git commit -m "Update notified status [skip ci]" || exit 0
+          git push
